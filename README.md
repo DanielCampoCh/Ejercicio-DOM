@@ -2,7 +2,7 @@
 
 API REST hecha con Node.js y Express que administra una lista de **tareas** y una lista de **contactos**, con una página web (HTML, CSS y JavaScript que manipula el DOM) que consume la API con `fetch`.
 
-El código está organizado en tres capas: **rutas**, **controladores** y **modelos**. Los datos se guardan en memoria, así que al reiniciar el servidor vuelven a los datos de ejemplo.
+El código está organizado en tres capas: **rutas**, **controladores** y **modelos**. Los datos se guardan en una base de datos **SQLite** (`data/app.db`), así que no se pierden al reiniciar el servidor.
 
 ## Autores
 
@@ -11,7 +11,7 @@ El código está organizado en tres capas: **rutas**, **controladores** y **mode
 
 ## Requisitos
 
-- [Node.js](https://nodejs.org/) 22.13 o superior (incluye npm). Se necesita esa versión porque `npm run sql` usa el módulo `node:sqlite`.
+- [Node.js](https://nodejs.org/) 22.13 o superior (incluye npm). Se necesita esa versión porque la API y `npm run sql` usan el módulo `node:sqlite`, que viene incluido en Node: no hay que instalar nada más.
 - Opcional: la extensión **REST Client** de VS Code para ejecutar `api.http`.
 
 ## Cómo ejecutar el proyecto
@@ -40,9 +40,13 @@ src/
 ├── controllers/                   leen req, validan, llaman al modelo y responden
 │   ├── tareas.controller.js
 │   └── contactos.controller.js
-└── models/                        único lugar que lee y escribe los datos
-    ├── tarea.model.js
-    └── contacto.model.js
+├── models/                        único lugar que lee y escribe los datos (con SQL)
+│   ├── tarea.model.js
+│   └── contacto.model.js
+└── db/
+    ├── schema.sql                 CREATE TABLE de tareas y contactos
+    └── connection.js              abre data/app.db, crea las tablas y los datos iniciales
+data/app.db                        base de datos (la crea el servidor; no se sube a GitHub)
 public/                            página web (index.html, styles.css, script.js)
 docs/
 ├── sql/practica.sql               práctica de SQL (onboarding de base de datos)
@@ -51,6 +55,17 @@ docs/
 api.http                           pruebas de éxito y de error
 tests/                             pruebas del docente (no se modifican)
 ```
+
+## Base de datos (SQLite)
+
+- Al arrancar, `src/db/connection.js` crea la carpeta `data/` y el archivo `app.db` si no existen, ejecuta `schema.sql` y, **solo si las tablas se acaban de crear**, inserta 3 tareas y 3 contactos de ejemplo (inventados).
+- Solo cambiaron los archivos de `models/` (y se agregó `db/`): las rutas y los controladores son los mismos que con los datos en memoria.
+- Todas las consultas usan parámetros `?` (`db.prepare('... WHERE id = ?').run(id)`), nunca texto pegado en el SQL, para evitar inyección SQL.
+- SQLite no tiene booleanos: `completada` se guarda como `0`/`1` y el modelo la devuelve como `true`/`false`.
+- **Prueba de persistencia:** crea una tarea, detén el servidor (`Ctrl + C`), vuelve a iniciarlo y haz `GET /tareas`: la tarea sigue ahí.
+- **Empezar con la base limpia:** detén el servidor y borra la carpeta `data/`; se vuelve a crear con los datos de ejemplo.
+- Node muestra el aviso `ExperimentalWarning: SQLite is an experimental feature`: es normal, no es un error.
+- El diseño de las tablas está en [`docs/modelo-datos.md`](docs/modelo-datos.md).
 
 ## Endpoints
 
@@ -104,7 +119,7 @@ Si el body no es un JSON válido, la API responde `400`.
 - **Separar en capas:** al principio toda la lógica estaba dentro de los archivos de rutas. Al pasarla a controladores y modelos entendimos que cada capa tiene una sola responsabilidad y que, si cambia la forma de guardar los datos, solo se toca el modelo.
 - **Qué nos costó:** las validaciones. Por ejemplo, un `POST` sin body hacía que `req.body` fuera `undefined`; se resolvió con `req.body ?? {}`. También, enviar `{ "titulo": 123 }` rompía la API al llamar `.trim()` sobre un número; se resolvió comprobando el tipo con `typeof` antes.
 - **`parseInt` vs `Number`:** con `parseInt`, `/tareas/1abc` encontraba la tarea 1. Con `Number` el resultado es `NaN` y la API responde `404`.
-- **Bases de datos:** con la práctica de SQL entendimos tablas, tipos, `NOT NULL`, `CREATE`, `INSERT`, `SELECT`, `UPDATE` y `DELETE`, y por qué un `UPDATE` o `DELETE` sin `WHERE` afecta todas las filas.
+- **Bases de datos:** con la práctica de SQL entendimos tablas, tipos, `NOT NULL`, `CREATE`, `INSERT`, `SELECT`, `UPDATE` y `DELETE`, y por qué un `UPDATE` o `DELETE` sin `WHERE` afecta todas las filas. Al conectar SQLite comprobamos la ventaja de las capas: solo se reescribieron los modelos. También aprendimos por qué se usan parámetros `?` (inyección SQL) y que los datos iniciales deben insertarse solo cuando la tabla se crea, no cuando está vacía.
 
 ## Uso de inteligencia artificial
 
@@ -120,5 +135,6 @@ Si el body no es un JSON válido, la API responde `400`.
   - Corrimos `npm test` con las pruebas del docente hasta que pasaron todas.
   - Ejecutamos cada bloque de `api.http` y comprobamos que el código de estado fuera el esperado.
   - Corrimos `npm run sql` para confirmar que todos los TODO dan `OK` y que el TODO 9 falla por `NOT NULL`.
+  - Con SQLite, reiniciamos el servidor y confirmamos que las tareas y contactos creados seguían ahí. Ajustamos `api.http` para que los `DELETE` usen el id del registro recién creado, porque con datos persistentes un id fijo solo se puede borrar una vez.
   - Revisamos que la página web siguiera funcionando con los nuevos campos de contactos (`apellido`, `ciudad`) y con la tarea con `fechaLimite`, que no venía en la guía.
 - La preparación del entorno con Node.js y la estructura e integración del DOM las hizo el equipo.

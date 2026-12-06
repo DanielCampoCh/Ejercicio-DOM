@@ -2,6 +2,8 @@
 ### Pruebas de la API de Tareas y Contactos
 ### Se usan con la extensión REST Client de VS Code: cada bloque tiene un
 ### botón "Send Request". Primero inicia el servidor con: npm run dev
+### Los datos quedan guardados en SQLite (data/app.db): por eso los DELETE
+### borran lo que se acaba de crear y no un id fijo.
 ### =====================================================================
 
 @base = http://localhost:3000
@@ -22,6 +24,7 @@ GET {{base}}/tareas/999999
 GET {{base}}/tareas/1abc
 
 ### [ÉXITO] Crear una tarea → 201 con id y completada=false
+# @name nuevaTarea
 POST {{base}}/tareas
 Content-Type: application/json
 
@@ -63,8 +66,8 @@ Content-Type: application/json
 
 { "titulo": "sin cerrar"
 
-### [ÉXITO] Marcar una tarea como completada → 200
-PUT {{base}}/tareas/1
+### [ÉXITO] Marcar como completada la tarea recién creada → 200
+PUT {{base}}/tareas/{{nuevaTarea.response.body.id}}
 Content-Type: application/json
 
 {
@@ -95,8 +98,9 @@ Content-Type: application/json
   "titulo": "No existe"
 }
 
-### [ÉXITO] Eliminar una tarea → 204 sin cuerpo
-DELETE {{base}}/tareas/2
+### [ÉXITO] Eliminar la tarea recién creada → 204 sin cuerpo
+# (ejecuta antes "Crear una tarea": usa el id que devolvió)
+DELETE {{base}}/tareas/{{nuevaTarea.response.body.id}}
 
 ### [ERROR] Eliminar una tarea inexistente → 404
 DELETE {{base}}/tareas/999999
@@ -114,6 +118,7 @@ GET {{base}}/contactos/1
 GET {{base}}/contactos/999999
 
 ### [ÉXITO] Crear un contacto completo → 201 (el "id" enviado se ignora)
+# @name nuevoContacto
 POST {{base}}/contactos
 Content-Type: application/json
 
@@ -216,8 +221,9 @@ Content-Type: application/json
   "telefono": "3001112233"
 }
 
-### [ÉXITO] Eliminar un contacto → 204 sin cuerpo
-DELETE {{base}}/contactos/2
+### [ÉXITO] Eliminar el contacto recién creado → 204 sin cuerpo
+# (ejecuta antes "Crear un contacto completo": usa el id que devolvió)
+DELETE {{base}}/contactos/{{nuevoContacto.response.body.id}}
 
 ### [ERROR] Eliminar un contacto inexistente → 404
 DELETE {{base}}/contactos/999999

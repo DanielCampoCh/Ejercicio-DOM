@@ -87,7 +87,7 @@ async function renderContactos() {
   lista.innerHTML = '';
   contactos.forEach(contacto => {
     lista.appendChild(crearItem({
-      texto: `${contacto.nombre} - ${contacto.telefono}${contacto.email ? ' - ' + contacto.email : ''}`,
+      texto: `${contacto.nombre}${contacto.apellido ? ' ' + contacto.apellido : ''} - ${contacto.telefono}${contacto.email ? ' - ' + contacto.email : ''}${contacto.ciudad ? ' (' + contacto.ciudad + ')' : ''}`,
       onEdit: () => {
         const nombre = prompt('Nombre:', contacto.nombre);
         if (nombre === null) return;

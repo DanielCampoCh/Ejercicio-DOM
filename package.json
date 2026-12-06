@@ -1,11 +1,13 @@
 {
   "name": "practica-dom",
   "version": "1.0.0",
-  "description": "El [DOM](https://developer.mozilla.org/es/docs/Glossary/DOM), o Document Object Model (Modelo de Objeto de Documento), es una interfaz de programación que los navegadores web utilizan para representar y manipular documentos HTML y XML. Básicamente, el DOM es una representación en forma de árbol del contenido de una página web, donde cada nodo en el árbol es un objeto que representa una parte del documento, como un elemento HTML, un atributo o un texto, que se define asi:",
-  "main": "script.js",
+  "description": "API REST de tareas y contactos con Node.js, Express y SQLite, con interfaz web que manipula el DOM",
+  "main": "src/server.js",
   "scripts": {
-  "start": "node src/server.js",
-  "dev": "nodemon src/server.js"
+    "test": "node --test --test-concurrency=1 \"tests/*.test.js\"",
+    "start": "node src/server.js",
+    "dev": "nodemon src/server.js",
+    "sql": "node --no-warnings scripts/sql-playground.js"
   },
   "repository": {
     "type": "git",

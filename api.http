@@ -1,0 +1,232 @@
+### =====================================================================
+### Pruebas de la API de Tareas y Contactos
+### Se usan con la extensión REST Client de VS Code: cada bloque tiene un
+### botón "Send Request". Primero inicia el servidor con: npm run dev
+### =====================================================================
+
+@base = http://localhost:3000
+
+
+### ============================ TAREAS ================================
+
+### [ÉXITO] Listar todas las tareas → 200 + arreglo
+GET {{base}}/tareas
+
+### [ÉXITO] Obtener una tarea por id → 200
+GET {{base}}/tareas/1
+
+### [ERROR] Tarea inexistente → 404
+GET {{base}}/tareas/999999
+
+### [ERROR] Id que no es número ("1abc") → 404
+GET {{base}}/tareas/1abc
+
+### [ÉXITO] Crear una tarea → 201 con id y completada=false
+POST {{base}}/tareas
+Content-Type: application/json
+
+{
+  "titulo": "Entregar el taller de la API",
+  "fechaLimite": "2026-11-29"
+}
+
+### [ERROR] POST sin body → 400
+POST {{base}}/tareas
+
+### [ERROR] Crear sin titulo → 400
+POST {{base}}/tareas
+Content-Type: application/json
+
+{
+  "fechaLimite": "2026-12-01"
+}
+
+### [ERROR] titulo que no es texto → 400 (no 500)
+POST {{base}}/tareas
+Content-Type: application/json
+
+{
+  "titulo": 123
+}
+
+### [ERROR] titulo vacío → 400
+POST {{base}}/tareas
+Content-Type: application/json
+
+{
+  "titulo": "   "
+}
+
+### [ERROR] JSON mal formado → 400
+POST {{base}}/tareas
+Content-Type: application/json
+
+{ "titulo": "sin cerrar"
+
+### [ÉXITO] Marcar una tarea como completada → 200
+PUT {{base}}/tareas/1
+Content-Type: application/json
+
+{
+  "completada": true
+}
+
+### [ÉXITO] Cambiar el título → 200
+PUT {{base}}/tareas/1
+Content-Type: application/json
+
+{
+  "titulo": "Aprender Express a fondo"
+}
+
+### [ERROR] completada que no es booleano → 400
+PUT {{base}}/tareas/1
+Content-Type: application/json
+
+{
+  "completada": "si"
+}
+
+### [ERROR] Actualizar una tarea inexistente → 404
+PUT {{base}}/tareas/999999
+Content-Type: application/json
+
+{
+  "titulo": "No existe"
+}
+
+### [ÉXITO] Eliminar una tarea → 204 sin cuerpo
+DELETE {{base}}/tareas/2
+
+### [ERROR] Eliminar una tarea inexistente → 404
+DELETE {{base}}/tareas/999999
+
+
+### =========================== CONTACTOS ==============================
+
+### [ÉXITO] Listar todos los contactos → 200 + arreglo (mínimo 3 de ejemplo)
+GET {{base}}/contactos
+
+### [ÉXITO] Obtener un contacto por id → 200
+GET {{base}}/contactos/1
+
+### [ERROR] Contacto inexistente → 404
+GET {{base}}/contactos/999999
+
+### [ÉXITO] Crear un contacto completo → 201 (el "id" enviado se ignora)
+POST {{base}}/contactos
+Content-Type: application/json
+
+{
+  "id": 500,
+  "nombre": "Mateo",
+  "apellido": "Rojas",
+  "telefono": "3157778899",
+  "email": "mateo.rojas@correo.com",
+  "ciudad": "Cali"
+}
+
+### [ÉXITO] Crear un contacto solo con los campos obligatorios → 201
+POST {{base}}/contactos
+Content-Type: application/json
+
+{
+  "nombre": "Valentina",
+  "telefono": "4441234"
+}
+
+### [ERROR] POST sin body → 400
+POST {{base}}/contactos
+
+### [ERROR] Crear sin nombre → 400 (el mensaje dice qué campo falta)
+POST {{base}}/contactos
+Content-Type: application/json
+
+{
+  "telefono": "3001112233"
+}
+
+### [ERROR] Crear sin telefono → 400 (el mensaje dice qué campo falta)
+POST {{base}}/contactos
+Content-Type: application/json
+
+{
+  "nombre": "Pedro"
+}
+
+### [ERROR] Teléfono inválido (muy corto) → 400
+POST {{base}}/contactos
+Content-Type: application/json
+
+{
+  "nombre": "Pedro",
+  "telefono": "12"
+}
+
+### [ERROR] Teléfono con letras → 400
+POST {{base}}/contactos
+Content-Type: application/json
+
+{
+  "nombre": "Pedro",
+  "telefono": "300abc4567"
+}
+
+### [ERROR] Email sin @ → 400
+POST {{base}}/contactos
+Content-Type: application/json
+
+{
+  "nombre": "Pedro",
+  "telefono": "3001112233",
+  "email": "pedro.correo.com"
+}
+
+### [ÉXITO] Actualizar ciudad y email → 200
+PUT {{base}}/contactos/1
+Content-Type: application/json
+
+{
+  "ciudad": "Jamundí",
+  "email": "ana.nueva@correo.com"
+}
+
+### [ERROR] Actualizar con teléfono inválido → 400
+PUT {{base}}/contactos/1
+Content-Type: application/json
+
+{
+  "telefono": "123"
+}
+
+### [ERROR] Actualizar con nombre vacío → 400
+PUT {{base}}/contactos/1
+Content-Type: application/json
+
+{
+  "nombre": ""
+}
+
+### [ERROR] Actualizar un contacto inexistente → 404
+PUT {{base}}/contactos/999999
+Content-Type: application/json
+
+{
+  "nombre": "Nadie",
+  "telefono": "3001112233"
+}
+
+### [ÉXITO] Eliminar un contacto → 204 sin cuerpo
+DELETE {{base}}/contactos/2
+
+### [ERROR] Eliminar un contacto inexistente → 404
+DELETE {{base}}/contactos/999999
+
+
+### ============================ GENERAL ================================
+
+### [ÉXITO] Información de la API → 200
+GET {{base}}/api
+
+### [ERROR] Ruta inexistente → 404 en JSON
+GET {{base}}/ruta-que-no-existe

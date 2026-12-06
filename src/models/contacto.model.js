@@ -1,51 +1,41 @@
-// Modelo de contactos: es el ÚNICO lugar que lee y escribe los datos.
-// No conoce req ni res. Datos en memoria (se pierden al reiniciar).
-// Los contactos de ejemplo son inventados.
+// Modelo de contactos con SQLite: es el ÚNICO lugar que lee y escribe los datos.
+// Mismas funciones que la versión en memoria: el controlador no cambió.
+const db = require('../db/connection');
 
-let contactos = [
-  { id: 1, nombre: 'Ana', apellido: 'Gómez', telefono: '3001234567', email: 'ana.gomez@correo.com', ciudad: 'Cali' },
-  { id: 2, nombre: 'Carlos', apellido: 'Ruiz', telefono: '3109876543', email: 'carlos.ruiz@correo.com', ciudad: 'Palmira' },
-  { id: 3, nombre: 'Laura', apellido: 'Martínez', telefono: '6024455667', email: null, ciudad: 'Cali' }
-];
-let siguienteId = 4;
+const CAMPOS = ['nombre', 'apellido', 'telefono', 'email', 'ciudad'];
 
 async function obtenerTodos() {
-  return contactos;
+  return db.prepare('SELECT * FROM contactos ORDER BY id').all().map(fila => ({ ...fila }));
 }
 
 async function obtenerPorId(id) {
-  return contactos.find(c => c.id === id) ?? null;
+  const fila = db.prepare('SELECT * FROM contactos WHERE id = ?').get(id);
+  return fila ? { ...fila } : null;
 }
 
 async function crear({ nombre, apellido, telefono, email, ciudad }) {
-  // El id lo genera el servidor: si el cliente envía uno, no se usa.
-  const nuevo = {
-    id: siguienteId++,
-    nombre,
-    apellido: apellido ?? null,
-    telefono,
-    email: email ?? null,
-    ciudad: ciudad ?? null
-  };
-  contactos.push(nuevo);
-  return nuevo;
+  // El id lo asigna AUTOINCREMENT: si el cliente envió uno, no se usa.
+  const resultado = db
+    .prepare('INSERT INTO contactos (nombre, apellido, telefono, email, ciudad) VALUES (?, ?, ?, ?, ?)')
+    .run(nombre, apellido ?? null, telefono, email ?? null, ciudad ?? null);
+  return obtenerPorId(Number(resultado.lastInsertRowid));
 }
 
 async function actualizar(id, cambios) {
-  const contacto = contactos.find(c => c.id === id);
-  if (!contacto) return null;
+  const actual = await obtenerPorId(id);
+  if (!actual) return null;
 
-  for (const campo of ['nombre', 'apellido', 'telefono', 'email', 'ciudad']) {
-    if (cambios[campo] !== undefined) contacto[campo] = cambios[campo];
-  }
-  return contacto;
+  // Lo que no se envía (undefined) conserva el valor actual.
+  const valores = CAMPOS.map(campo => (cambios[campo] !== undefined ? cambios[campo] : actual[campo]));
+
+  db.prepare('UPDATE contactos SET nombre = ?, apellido = ?, telefono = ?, email = ?, ciudad = ? WHERE id = ?')
+    .run(...valores, id);
+  return obtenerPorId(id);
 }
 
 async function eliminar(id) {
-  const indice = contactos.findIndex(c => c.id === id);
-  if (indice === -1) return false;
-  contactos.splice(indice, 1);
-  return true;
+  const resultado = db.prepare('DELETE FROM contactos WHERE id = ?').run(id);
+  return resultado.changes > 0;
 }
 
 module.exports = { obtenerTodos, obtenerPorId, crear, actualizar, eliminar };

@@ -1,51 +1,51 @@
-// Modelo de tareas: es el ÚNICO lugar que lee y escribe los datos.
-// No conoce req ni res. Por ahora los datos viven en memoria y se pierden
-// al reiniciar el servidor; en la Parte B este archivo se reescribe con SQL
-// y el controlador no cambia.
+// Modelo de tareas con SQLite: es el ÚNICO lugar que lee y escribe los datos.
+// Tiene las mismas funciones, parámetros y retornos que la versión en memoria,
+// por eso el controlador y las rutas no cambiaron.
+const db = require('../db/connection');
 
-let tareas = [
-  { id: 1, titulo: 'Aprender Express', fechaLimite: '2026-11-25', completada: false },
-  { id: 2, titulo: 'Crear una API REST', fechaLimite: '2026-11-27', completada: false },
-  { id: 3, titulo: 'Probar la API', fechaLimite: '2026-11-30', completada: false }
-];
-let siguienteId = 4;
+// SQLite guarda completada como 0/1; la API responde true/false.
+function aTarea(fila) {
+  if (!fila) return null;
+  return {
+    id: fila.id,
+    titulo: fila.titulo,
+    fechaLimite: fila.fechaLimite,
+    completada: fila.completada === 1
+  };
+}
 
-// Las funciones son async a propósito: cuando se conecte una base de datos
-// las respuestas serán promesas y el controlador ya está preparado.
+// Siempre con ? : los valores viajan aparte y no hay inyección SQL.
 async function obtenerTodas() {
-  return tareas;
+  return db.prepare('SELECT * FROM tareas ORDER BY id').all().map(aTarea);
 }
 
 async function obtenerPorId(id) {
-  return tareas.find(t => t.id === id) ?? null;
+  return aTarea(db.prepare('SELECT * FROM tareas WHERE id = ?').get(id));
 }
 
 async function crear({ titulo, fechaLimite }) {
-  const nueva = {
-    id: siguienteId++,
-    titulo,
-    fechaLimite: fechaLimite ?? null,
-    completada: false
-  };
-  tareas.push(nueva);
-  return nueva;
+  const resultado = db
+    .prepare('INSERT INTO tareas (titulo, fechaLimite) VALUES (?, ?)')
+    .run(titulo, fechaLimite ?? null);
+  return obtenerPorId(Number(resultado.lastInsertRowid));
 }
 
 async function actualizar(id, { titulo, fechaLimite, completada }) {
-  const tarea = tareas.find(t => t.id === id);
-  if (!tarea) return null;
+  const actual = await obtenerPorId(id);
+  if (!actual) return null;
 
-  tarea.titulo = titulo ?? tarea.titulo;
-  tarea.fechaLimite = fechaLimite !== undefined ? fechaLimite : tarea.fechaLimite;
-  tarea.completada = completada ?? tarea.completada;
-  return tarea;
+  const nuevoTitulo = titulo ?? actual.titulo;
+  const nuevaFecha = fechaLimite !== undefined ? fechaLimite : actual.fechaLimite;
+  const nuevaCompletada = completada ?? actual.completada;
+
+  db.prepare('UPDATE tareas SET titulo = ?, fechaLimite = ?, completada = ? WHERE id = ?')
+    .run(nuevoTitulo, nuevaFecha, nuevaCompletada ? 1 : 0, id); // booleano → 0/1
+  return obtenerPorId(id);
 }
 
 async function eliminar(id) {
-  const indice = tareas.findIndex(t => t.id === id);
-  if (indice === -1) return false;
-  tareas.splice(indice, 1);
-  return true;
+  const resultado = db.prepare('DELETE FROM tareas WHERE id = ?').run(id);
+  return resultado.changes > 0; // false = el id no existía
 }
 
 module.exports = { obtenerTodas, obtenerPorId, crear, actualizar, eliminar };
